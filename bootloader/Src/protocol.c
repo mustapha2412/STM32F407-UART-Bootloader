@@ -8,7 +8,7 @@
 #include "crc32.h"         /* crc32_compute()                              */
 #include "uart.h"          /* uart2_send_byte(), uart2_receive_byte...()   */
 #include "protocol.h"      /* our own menu                                 */
-
+#include "chip.h"          /* chip_get_idcode()                            */
 /* ---------------- Private buffers ---------------- */
 
 /* One request: 1 LEN byte + up to 255 bytes */
@@ -23,6 +23,7 @@ static const uint8_t supported_commands[] =
 {
     CMD_GET_VER,
     CMD_GET_HELP,
+	CMD_GET_CID,
 };
 
 /* ---------------- Private helpers ---------------- */
@@ -34,6 +35,15 @@ static uint32_t read_le32(const uint8_t *bytes)
          | ((uint32_t)bytes[1] << 8)
          | ((uint32_t)bytes[2] << 16)
          | ((uint32_t)bytes[3] << 24);
+}
+
+/* Split a 32-bit number into 4 bytes, low byte first */
+static void write_le32(uint8_t *bytes, uint32_t value)
+{
+    bytes[0] = (uint8_t)(value);
+    bytes[1] = (uint8_t)(value >> 8);
+    bytes[2] = (uint8_t)(value >> 16);
+    bytes[3] = (uint8_t)(value >> 24);
 }
 
 /* Build and send one reply: [STATUS] [LEN] [DATA...] [CRC x4]
@@ -107,6 +117,20 @@ static void handle_get_help(uint8_t length)
     send_ack(supported_commands, (uint8_t)sizeof(supported_commands));
 }
 
+/* GET_CID: no data in, 4 bytes out (DBGMCU_IDCODE, low byte first) */
+static void handle_get_cid(uint8_t length)
+{
+    if (length != MIN_REQUEST_LEN)   /* no data: LEN must be 5 */
+    {
+        send_nack(ERR_BAD_LENGTH);
+        return;
+    }
+
+    uint8_t reply[4];
+    write_le32(reply, chip_get_idcode());
+    send_ack(reply, 4U);
+}
+
 /* ---------------- Public functions ---------------- */
 
 uint8_t protocol_read_message(void)
@@ -160,6 +184,10 @@ void protocol_handle_message(void)
 
         case CMD_GET_HELP:              /* NEW */
             handle_get_help(length);
+            break;
+
+        case CMD_GET_CID:
+            handle_get_cid(length);
             break;
 
         default:

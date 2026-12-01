@@ -13,6 +13,7 @@ NACK = 0x7F
 # ---------------- Command codes ----------------
 CMD_GET_VER  = 0x51
 CMD_GET_HELP = 0x52
+CMD_GET_CID  = 0x53
 
 # Names, to print codes in plain words
 COMMAND_NAMES = {
