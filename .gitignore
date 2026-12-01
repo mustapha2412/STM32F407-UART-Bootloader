@@ -1,0 +1,14 @@
+# CubeIDE workspace settings (personal)
+.metadata/
+RemoteSystemsTempFiles/
+
+# Build results
+Debug/
+Release/
+
+# CubeIDE debug configurations
+*.launch
+
+# Python cache
+__pycache__/
+*.pyc

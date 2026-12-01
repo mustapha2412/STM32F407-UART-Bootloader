@@ -1,0 +1,47 @@
+/*
+ * bl_config.h
+ *
+ *  Created on: Dec 1, 2026
+ *      Author: USER
+ */
+
+#ifndef BL_CONFIG_H_
+#define BL_CONFIG_H_
+
+/* ============================================================
+ * bl_config.h
+ * All the fixed numbers of the bootloader, in one place.
+ * ============================================================ */
+
+/* ---------------- Memory map ---------------- */
+#define APP_START_ADDRESS   0x08008000U   /* app starts at sector 2        */
+#define FLASH_END_ADDR      0x08100000U   /* first address after flash     */
+#define RAM_START           0x20000000U   /* start of RAM (128 KB)         */
+#define RAM_END             0x20020000U   /* first address after RAM       */
+
+/* ---------------- UART ---------------- */
+#define UART_CLOCK_HZ       16000000U     /* HSI 16 MHz = APB1 at reset    */
+#define UART_BAUD           115200U
+
+/* ---------------- Protocol: version ---------------- */
+#define BL_VERSION          0x10U         /* version 1.0                   */
+
+/* ---------------- Protocol: command codes ---------------- */
+#define CMD_GET_VER         0x51U
+
+/* ---------------- Protocol: reply status ---------------- */
+#define ACK                 0xA5U         /* "OK, done"                    */
+#define NACK                0x7FU         /* "refused"                     */
+
+/* ---------------- Protocol: error codes (NACK data) ---------------- */
+#define ERR_BAD_CRC         0x01U
+#define ERR_UNKNOWN_CMD     0x02U
+#define ERR_BAD_LENGTH      0x03U
+
+/* ---------------- Protocol: sizes ---------------- */
+#define CRC_SIZE            4U            /* a CRC-32 is 4 bytes           */
+#define MIN_REQUEST_LEN     5U            /* smallest LEN: 1 cmd + 4 CRC   */
+
+#endif /* BL_CONFIG_H */
+
+
