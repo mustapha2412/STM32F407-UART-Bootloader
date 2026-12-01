@@ -1,11 +1,3 @@
-/*
- * protocol.c
- *
- *  Created on: Dec 1, 2026
- *      Author: USER
- */
-
-
 /* ============================================================
  * protocol.c
  * Read requests, check them, run commands, send replies.
@@ -14,7 +6,7 @@
 #include <stdint.h>
 #include "bl_config.h"     /* command codes, ACK/NACK, error codes, sizes */
 #include "crc32.h"         /* crc32_compute()                              */
-#include "uart.h"          /* uart2_send_byte(), uart2_receive_byte()      */
+#include "uart.h"          /* uart2_send_byte(), uart2_receive_byte...()   */
 #include "protocol.h"      /* our own menu                                 */
 
 /* ---------------- Private buffers ---------------- */
@@ -24,6 +16,14 @@ static uint8_t rx_buffer[256];
 
 /* One reply: STATUS + LEN + up to 250 data + 4 CRC */
 static uint8_t tx_buffer[256];
+
+/* NEW: commands this bootloader understands, sent by GET_HELP.
+ * Add each new command code here when it is implemented. */
+static const uint8_t supported_commands[] =
+{
+    CMD_GET_VER,
+    CMD_GET_HELP,
+};
 
 /* ---------------- Private helpers ---------------- */
 
@@ -94,24 +94,33 @@ static void handle_get_ver(uint8_t length)
     send_ack(&version, 1U);
 }
 
+/* NEW: GET_HELP: no data in, the list of supported command codes out */
+static void handle_get_help(uint8_t length)
+{
+    if (length != MIN_REQUEST_LEN)   /* no data: LEN must be 5 */
+    {
+        send_nack(ERR_BAD_LENGTH);
+        return;
+    }
+
+    /* sizeof = size of the array in bytes = number of commands */
+    send_ack(supported_commands, (uint8_t)sizeof(supported_commands));
+}
+
 /* ---------------- Public functions ---------------- */
 
 uint8_t protocol_read_message(void)
 {
-    /* 1. First byte = LEN. Wait as long as needed:
-     *    the PC sends a request whenever it wants. */
+    /* 1. First byte = LEN. Wait as long as needed. */
     rx_buffer[0] = uart2_receive_byte();
     uint8_t length = rx_buffer[0];
 
-    /* 2. The rest of the request: the bytes come back to back,
-     *    so a gap longer than RX_TIMEOUT_MS means a byte was lost. */
+    /* 2. The rest: max RX_TIMEOUT_MS between two bytes */
     for (uint32_t i = 1U; i <= length; i++)
     {
         if (uart2_receive_byte_timeout(&rx_buffer[i], RX_TIMEOUT_MS) == 0U)
         {
-            /* Timeout: drop this partial request.
-             * Send nothing; the PC will retry. */
-            return 0U;
+            return 0U;   /* timeout: drop the partial request */
         }
     }
 
@@ -147,6 +156,10 @@ void protocol_handle_message(void)
     {
         case CMD_GET_VER:
             handle_get_ver(length);
+            break;
+
+        case CMD_GET_HELP:              /* NEW */
+            handle_get_help(length);
             break;
 
         default:

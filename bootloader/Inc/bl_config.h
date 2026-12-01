@@ -28,6 +28,7 @@
 
 /* ---------------- Protocol: command codes ---------------- */
 #define CMD_GET_VER         0x51U
+#define CMD_GET_HELP        0x52U
 
 /* ---------------- Protocol: reply status ---------------- */
 #define ACK                 0xA5U         /* "OK, done"                    */
