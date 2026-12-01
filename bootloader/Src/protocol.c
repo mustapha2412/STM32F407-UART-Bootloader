@@ -96,17 +96,27 @@ static void handle_get_ver(uint8_t length)
 
 /* ---------------- Public functions ---------------- */
 
-void protocol_read_message(void)
+uint8_t protocol_read_message(void)
 {
-    /* 1. First byte = how many bytes follow */
+    /* 1. First byte = LEN. Wait as long as needed:
+     *    the PC sends a request whenever it wants. */
     rx_buffer[0] = uart2_receive_byte();
     uint8_t length = rx_buffer[0];
 
-    /* 2. Read the rest of the message */
+    /* 2. The rest of the request: the bytes come back to back,
+     *    so a gap longer than RX_TIMEOUT_MS means a byte was lost. */
     for (uint32_t i = 1U; i <= length; i++)
     {
-        rx_buffer[i] = uart2_receive_byte();
+        if (uart2_receive_byte_timeout(&rx_buffer[i], RX_TIMEOUT_MS) == 0U)
+        {
+            /* Timeout: drop this partial request.
+             * Send nothing; the PC will retry. */
+            return 0U;
+        }
     }
+
+    /* 3. All LEN bytes arrived */
+    return 1U;
 }
 
 void protocol_handle_message(void)

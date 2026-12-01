@@ -24,4 +24,6 @@ void uart2_send_byte(uint8_t data);
 /* Wait for one byte to arrive, then return it. */
 uint8_t uart2_receive_byte(void);
 
+uint8_t uart2_receive_byte_timeout(uint8_t *data, uint32_t timeout_ms);
+
 #endif /* UART_H */

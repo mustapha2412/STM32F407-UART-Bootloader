@@ -10,6 +10,7 @@
 #include "crc32.h"      /* CRC self-test            */
 #include "uart.h"       /* USART2                   */
 #include "protocol.h"   /* requests and replies     */
+#include "systick.h"    /* 1 ms tick for the receive timeout */
 
 int main(void)
 {
@@ -27,7 +28,6 @@ int main(void)
     }
 
     /* ---------------- BOOTLOADER MODE ---------------- */
-
     board_led_on(LED_ORANGE);           /* bootloader mode      */
 
     if (app_ok == 0U)
@@ -41,11 +41,16 @@ int main(void)
     }
 
     uart2_init();
+    systick_init();     /* 1 ms tick, needed for the receive timeout */
 
     /* Serve requests forever */
     while (1)
     {
-        protocol_read_message();
-        protocol_handle_message();
+        /* Handle a request only if it arrived complete.
+         * A timed-out request is dropped silently. */
+        if (protocol_read_message() == 1U)
+        {
+            protocol_handle_message();
+        }
     }
 }

@@ -16,7 +16,7 @@
  * ============================================================ */
 
 /* Wait for one full request: LEN, then LEN more bytes. */
-void protocol_read_message(void);
+uint8_t  protocol_read_message(void);
 
 /* Check LEN and CRC of the last request, run its command,
  * and send the reply (ACK or NACK). */

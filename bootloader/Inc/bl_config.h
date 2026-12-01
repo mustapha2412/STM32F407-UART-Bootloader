@@ -42,6 +42,12 @@
 #define CRC_SIZE            4U            /* a CRC-32 is 4 bytes           */
 #define MIN_REQUEST_LEN     5U            /* smallest LEN: 1 cmd + 4 CRC   */
 
+/* ---------------- System clock and timing ---------------- */
+#define SYSCLK_HZ           16000000U     /* HSI 16 MHz: CPU clock at reset   */
+#define RX_TIMEOUT_MS       100U          /* max gap between 2 bytes of 1 msg */
+
+
+
 #endif /* BL_CONFIG_H */
 
 

@@ -13,6 +13,7 @@
 #include "stm32f407xx.h"   /* registers: RCC, GPIOA, USART2 */
 #include "bl_config.h"     /* UART_CLOCK_HZ, UART_BAUD      */
 #include "uart.h"          /* our own menu                  */
+#include "systick.h"       /* systick_ms_passed() for the timeout */
 
 void uart2_init(void)
 {
@@ -55,4 +56,34 @@ uint8_t uart2_receive_byte(void)
     }
     /* Reading DR gives the byte and clears RXNE */
     return (uint8_t)USART2->DR;
+}
+
+uint8_t uart2_receive_byte_timeout(uint8_t *data, uint32_t timeout_ms)
+{
+    uint32_t ms = 0U;
+
+    /* Clear an old tick, so we count only the time of THIS wait */
+    (void)systick_ms_passed();
+
+    while (1)
+    {
+        /* 1. A byte has arrived (RXNE = bit 5 of SR)? */
+        if ((USART2->SR & (1U << 5)) != 0U)
+        {
+            *data = (uint8_t)USART2->DR;   /* read it (clears RXNE) */
+            return 1U;
+        }
+
+        /* 2. One more millisecond passed? */
+        if (systick_ms_passed() == 1U)
+        {
+            ms++;
+
+            /* 3. Waited long enough: give up */
+            if (ms >= timeout_ms)
+            {
+                return 0U;
+            }
+        }
+    }
 }
