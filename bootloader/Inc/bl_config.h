@@ -30,6 +30,7 @@
 #define CMD_GET_VER         0x51U
 #define CMD_GET_HELP        0x52U
 #define CMD_GET_CID         0x53U
+#define CMD_GET_RDP_STATUS  0x54U
 
 /* ---------------- Protocol: reply status ---------------- */
 #define ACK                 0xA5U         /* "OK, done"                    */

@@ -24,6 +24,7 @@ static const uint8_t supported_commands[] =
     CMD_GET_VER,
     CMD_GET_HELP,
 	CMD_GET_CID,
+    CMD_GET_RDP_STATUS,
 };
 
 /* ---------------- Private helpers ---------------- */
@@ -130,6 +131,18 @@ static void handle_get_cid(uint8_t length)
     write_le32(reply, chip_get_idcode());
     send_ack(reply, 4U);
 }
+/* GET_RDP_STATUS: no data in, 1 byte out (the RDP option byte) */
+static void handle_get_rdp_status(uint8_t length)
+{
+    if (length != MIN_REQUEST_LEN)   /* no data: LEN must be 5 */
+    {
+        send_nack(ERR_BAD_LENGTH);
+        return;
+    }
+
+    uint8_t rdp = chip_get_rdp();
+    send_ack(&rdp, 1U);
+}
 
 /* ---------------- Public functions ---------------- */
 
@@ -188,6 +201,10 @@ void protocol_handle_message(void)
 
         case CMD_GET_CID:
             handle_get_cid(length);
+            break;
+
+        case CMD_GET_RDP_STATUS:
+            handle_get_rdp_status(length);
             break;
 
         default:
