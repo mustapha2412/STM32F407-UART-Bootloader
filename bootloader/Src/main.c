@@ -12,8 +12,10 @@
 #include "protocol.h"   /* requests and replies     */
 #include "systick.h"    /* 1 ms tick for the receive timeout */
 
+
 int main(void)
 {
+
     /* 1. Set up the LEDs and the blue button */
     board_init();
 

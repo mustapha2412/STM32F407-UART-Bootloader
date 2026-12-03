@@ -18,6 +18,9 @@
 #define FLASH_END_ADDR      0x08100000U   /* first address after flash     */
 #define RAM_START           0x20000000U   /* start of RAM (128 KB)         */
 #define RAM_END             0x20020000U   /* first address after RAM       */
+/* ---------------- Flash sectors ---------------- */
+#define FLASH_FIRST_APP_SECTOR  2U        /* sectors 0-1 = bootloader      */
+#define FLASH_LAST_SECTOR       11U       /* last sector of the 1 MB flash */
 
 /* ---------------- UART ---------------- */
 #define UART_CLOCK_HZ       16000000U     /* HSI 16 MHz = APB1 at reset    */
