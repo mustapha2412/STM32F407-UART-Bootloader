@@ -36,6 +36,7 @@
 #define CMD_GET_RDP_STATUS  0x54U
 #define CMD_FLASH_ERASE     0x56U
 #define CMD_MEM_WRITE       0x57U
+#define CMD_VERIFY_APP      0x58U
 
 /* ---------------- Protocol: reply status ---------------- */
 #define ACK                 0xA5U         /* "OK, done"                    */

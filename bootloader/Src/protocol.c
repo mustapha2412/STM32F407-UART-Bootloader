@@ -29,6 +29,7 @@ static const uint8_t supported_commands[] =
     CMD_GET_RDP_STATUS,
     CMD_FLASH_ERASE,
     CMD_MEM_WRITE,
+	CMD_VERIFY_APP
 };
 
 /* ---------------- Private helpers ---------------- */
@@ -263,6 +264,39 @@ static void handle_mem_write(uint8_t length)
     }
 }
 
+/* VERIFY_APP: compute the CRC-32 of the first 'size' bytes of the app zone.
+   Request data : size (4 bytes, little-endian)
+   Reply data   : CRC-32 (4 bytes, little-endian)                         */
+static void handle_verify_app(uint8_t length)
+{
+    uint32_t size;
+    uint32_t crc;
+    uint8_t  reply[4];
+
+    /* LEN = CMD(1) + size(4) + CRC(4) = 9 */
+    if (length != 9U)
+    {
+        send_nack(ERR_BAD_LENGTH);
+        return;
+    }
+
+    /* rx_buffer[0]=LEN, [1]=CMD, [2..5]=size */
+    size = read_le32(&rx_buffer[2]);
+
+    /* Never read outside the application zone (0x08008000 .. 0x080FFFFF) */
+    if ((size == 0U) || (size > (FLASH_END_ADDR - APP_START_ADDRESS)))
+    {
+        send_nack(ERR_ADDR_NOT_ALLOWED);
+        return;
+    }
+
+    /* Flash is memory-mapped: read it directly like an array */
+    crc = crc32_compute((const uint8_t *)APP_START_ADDRESS, size);
+
+    write_le32(reply, crc);          /* CRC -> 4 bytes, little-endian */
+    send_reply(ACK, reply, 4U);
+}
+
 /* ---------------- Public functions ---------------- */
 
 uint8_t protocol_read_message(void)
@@ -332,6 +366,10 @@ void protocol_handle_message(void)
 
         case CMD_MEM_WRITE:
             handle_mem_write(length);
+            break;
+
+        case CMD_VERIFY_APP:
+            handle_verify_app(length);
             break;
 
         default:
