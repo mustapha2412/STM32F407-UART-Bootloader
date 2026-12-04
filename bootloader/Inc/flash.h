@@ -30,4 +30,10 @@ uint8_t flash_is_locked(void);
  * Returns 1 if the erase succeeded, 0 if it was refused or failed. */
 uint8_t flash_erase_sector(uint8_t sector);
 
+/* Program one 32-bit word at 'address' (application zone only,
+ * multiple of 4, already erased). The controller must be unlocked.
+ * Reads the word back to check it.
+ * Returns 1 if the word was written correctly, 0 otherwise. */
+uint8_t flash_program_word(uint32_t address, uint32_t value);
+
 #endif /* FLASH_H */

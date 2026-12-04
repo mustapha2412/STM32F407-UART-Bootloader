@@ -29,6 +29,7 @@
 #define FLASH_CR_PSIZE_MASK (3U << 8)     /* bits 9:8                 */
 #define FLASH_CR_PSIZE_X32  (2U << 8)     /* 10 = 32 bits (2.7-3.6 V) */
 #define FLASH_CR_STRT       (1U << 16)    /* 1 = start the erase      */
+#define FLASH_CR_PG         (1U << 0)     /* 1 = program mode         */
 
 /* ---- FLASH_SR bits ---- */
 #define FLASH_SR_BSY        (1U << 16)    /* 1 = busy                 */
@@ -105,4 +106,56 @@ uint8_t flash_erase_sector(uint8_t sector)
 
     /* 6. Any error flag set? -> failed */
     return ((FLASH->SR & FLASH_SR_ERRORS) == 0U) ? 1U : 0U;
+}
+uint8_t flash_program_word(uint32_t address, uint32_t value)
+{
+    /* 0. Safety checks (defense in depth):
+     *    - only in the application zone, never the bootloader
+     *    - the 4 bytes must fit before the end of flash
+     *    - address must be a multiple of 4 */
+    if ((address < APP_START_ADDRESS) ||
+        (address > (FLASH_END_ADDR - 4U)) ||
+        ((address & 0x3U) != 0U))
+    {
+        return 0U;
+    }
+
+    /* The controller must be unlocked (by the caller) */
+    if (flash_is_locked() == 1U)
+    {
+        return 0U;
+    }
+
+    /* 1. Wait until no other operation is running */
+    flash_wait_not_busy();
+
+    /* 2. Clear old error flags (write 1 to clear) */
+    FLASH->SR = FLASH_SR_ERRORS;
+
+    /* 3. Program mode, 32 bits at a time */
+    FLASH->CR &= ~FLASH_CR_PSIZE_MASK;
+    FLASH->CR |= FLASH_CR_PSIZE_X32 | FLASH_CR_PG;
+
+    /* 4. Write the word: the controller programs it into flash */
+    *(volatile uint32_t *)address = value;
+
+    /* 5. Wait until it is finished (about 16 us) */
+    flash_wait_not_busy();
+
+    /* 6. Leave program mode */
+    FLASH->CR &= ~FLASH_CR_PG;
+
+    /* 7. Any error flag set? -> failed */
+    if ((FLASH->SR & FLASH_SR_ERRORS) != 0U)
+    {
+        return 0U;
+    }
+
+    /* 8. Read the word back and compare */
+    if (*(volatile uint32_t *)address != value)
+    {
+        return 0U;
+    }
+
+    return 1U;
 }
