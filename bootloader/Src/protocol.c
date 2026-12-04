@@ -4,11 +4,13 @@
  * ============================================================ */
 
 #include <stdint.h>
+#include <stddef.h>        /* NULL */
 #include "bl_config.h"     /* command codes, ACK/NACK, error codes, sizes */
 #include "crc32.h"         /* crc32_compute()                              */
 #include "uart.h"          /* uart2_send_byte(), uart2_receive_byte...()   */
 #include "protocol.h"      /* our own menu                                 */
 #include "chip.h"          /* chip_get_idcode()                            */
+#include "flash.h"         /* flash_unlock(), flash_erase_sector()...      */
 /* ---------------- Private buffers ---------------- */
 
 /* One request: 1 LEN byte + up to 255 bytes */
@@ -25,6 +27,7 @@ static const uint8_t supported_commands[] =
     CMD_GET_HELP,
 	CMD_GET_CID,
     CMD_GET_RDP_STATUS,
+    CMD_FLASH_ERASE,
 };
 
 /* ---------------- Private helpers ---------------- */
@@ -143,6 +146,57 @@ static void handle_get_rdp_status(uint8_t length)
     uint8_t rdp = chip_get_rdp();
     send_ack(&rdp, 1U);
 }
+/* FLASH_ERASE: 2 bytes in (first sector, count), nothing out.
+ * Only application sectors (2 to 11) can be erased. */
+static void handle_flash_erase(uint8_t length)
+{
+    /* 1. LEN = 1 command + 2 data + 4 CRC = 7 */
+    if (length != (MIN_REQUEST_LEN + 2U))
+    {
+        send_nack(ERR_BAD_LENGTH);
+        return;
+    }
+
+    uint8_t first = rx_buffer[2];    /* first sector to erase */
+    uint8_t count = rx_buffer[3];    /* how many sectors      */
+
+    /* 2. Check the range BEFORE erasing anything:
+     *    - at least 1 sector
+     *    - never the bootloader (sectors 0-1)
+     *    - not past the last sector */
+    if ((count == 0U) ||
+        (first < FLASH_FIRST_APP_SECTOR) ||
+        (first > FLASH_LAST_SECTOR) ||
+        (count > (FLASH_LAST_SECTOR - first + 1U)))
+    {
+        send_nack(ERR_ADDR_NOT_ALLOWED);
+        return;
+    }
+
+    /* 3. Erase the sectors one by one */
+    uint8_t ok = 1U;
+
+    flash_unlock();
+    for (uint8_t i = 0U; i < count; i++)
+    {
+        if (flash_erase_sector(first + i) == 0U)
+        {
+            ok = 0U;      /* stop at the first failure */
+            break;
+        }
+    }
+    flash_lock();         /* always lock again, even after a failure */
+
+    /* 4. Answer */
+    if (ok == 1U)
+    {
+        send_ack(NULL, 0U);          /* ACK with no data */
+    }
+    else
+    {
+        send_nack(ERR_FLASH_ERROR);
+    }
+}
 
 /* ---------------- Public functions ---------------- */
 
@@ -205,6 +259,10 @@ void protocol_handle_message(void)
 
         case CMD_GET_RDP_STATUS:
             handle_get_rdp_status(length);
+            break;
+
+        case CMD_FLASH_ERASE:
+            handle_flash_erase(length);
             break;
 
         default:
