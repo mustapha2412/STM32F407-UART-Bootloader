@@ -17,25 +17,25 @@
 #include "bl_config.h"     /* FLASH_FIRST_APP_SECTOR, FLASH_LAST_SECTOR */
 #include "flash.h"
 
+/* ---- FLASH_CR bits ---- */
 /* ---- Unlock keys (RM0090, FLASH_KEYR) ---- */
 #define FLASH_KEY1          0x45670123U
 #define FLASH_KEY2          0xCDEF89ABU
 
-/* ---- FLASH_CR bits ---- */
-#define FLASH_CR_LOCK_BIT   (1U << 31)    /* 1 = locked */
-#define FLASH_CR_SER        (1U << 1)     /* 1 = sector erase mode    */
-#define FLASH_CR_SNB_POS    3U            /* sector number: bits 6:3  */
+/* ---- FLASH_CR bits ----
+ * FLASH_CR_PG (bit 0), FLASH_CR_SER (bit 1) and FLASH_CR_STRT (bit 16)
+ * already come from stm32f407xx.h (CMSIS): we use those. */
+#define FLASH_CR_LOCK_BIT   (1U << 31)    /* 1 = locked                */
+#define FLASH_CR_SNB_POS    3U            /* sector number: bits 6:3   */
 #define FLASH_CR_SNB_MASK   (0xFU << 3)
-#define FLASH_CR_PSIZE_MASK (3U << 8)     /* bits 9:8                 */
-#define FLASH_CR_PSIZE_X32  (2U << 8)     /* 10 = 32 bits (2.7-3.6 V) */
-#define FLASH_CR_STRT       (1U << 16)    /* 1 = start the erase      */
-#define FLASH_CR_PG         (1U << 0)     /* 1 = program mode         */
+#define FLASH_CR_PSIZE_MASK (3U << 8)     /* bits 9:8                  */
+#define FLASH_CR_PSIZE_X32  (2U << 8)     /* 10 = 32 bits (2.7-3.6 V)  */
 
-/* ---- FLASH_SR bits ---- */
-#define FLASH_SR_BSY        (1U << 16)    /* 1 = busy                 */
+/* ---- FLASH_SR bits ----
+ * FLASH_SR_BSY (bit 16) already comes from stm32f407xx.h. */
 #define FLASH_SR_ERRORS     ((1U << 7) | (1U << 6) | (1U << 5) | \
                              (1U << 4) | (1U << 1))
-                            /* PGSERR, PGPERR, PGAERR, WRPERR, OPERR  */
+                            /* PGSERR, PGPERR, PGAERR, WRPERR, OPERR   */
 
 
 /* Wait until the flash controller is not busy (BSY = 0) */

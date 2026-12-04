@@ -28,6 +28,7 @@ static const uint8_t supported_commands[] =
 	CMD_GET_CID,
     CMD_GET_RDP_STATUS,
     CMD_FLASH_ERASE,
+    CMD_MEM_WRITE,
 };
 
 /* ---------------- Private helpers ---------------- */
@@ -197,6 +198,70 @@ static void handle_flash_erase(uint8_t length)
         send_nack(ERR_FLASH_ERROR);
     }
 }
+/* MEM_WRITE: in = address (4 bytes, LE) + 4 to 128 data bytes, out = nothing.
+ * Writes into the application zone only. The zone must be erased first. */
+static void handle_mem_write(uint8_t length)
+{
+    /* 1. Length: LEN = 1 cmd + 4 address + N data + 4 CRC
+     *    -> N = LEN - 9. At least 4 data bytes -> LEN >= 13 */
+    if (length < 13U)
+    {
+        send_nack(ERR_BAD_LENGTH);
+        return;
+    }
+
+    uint32_t data_length = (uint32_t)length - 9U;
+
+    /* N must be at most 128 and a multiple of 4 (whole 32-bit words) */
+    if ((data_length > MAX_WRITE_DATA) || ((data_length & 0x3U) != 0U))
+    {
+        send_nack(ERR_BAD_LENGTH);
+        return;
+    }
+
+    /* 2. Address (bytes 2..5, low byte first) */
+    uint32_t address = read_le32(&rx_buffer[2]);
+
+    /* 3. Check the address BEFORE writing anything:
+     *    - not in the bootloader zone
+     *    - a multiple of 4
+     *    - all the data fits before the end of flash */
+    if ((address < APP_START_ADDRESS) ||
+        ((address & 0x3U) != 0U) ||
+        (address > (FLASH_END_ADDR - data_length)))
+    {
+        send_nack(ERR_ADDR_NOT_ALLOWED);
+        return;
+    }
+
+    /* 4. Write the data, one 32-bit word at a time.
+     *    The data starts at rx_buffer[6]. */
+    const uint8_t *data = &rx_buffer[6];
+    uint8_t ok = 1U;
+
+    flash_unlock();
+    for (uint32_t i = 0U; i < data_length; i += 4U)
+    {
+        uint32_t word = read_le32(&data[i]);
+
+        if (flash_program_word(address + i, word) == 0U)
+        {
+            ok = 0U;      /* stop at the first failure */
+            break;
+        }
+    }
+    flash_lock();         /* always lock again */
+
+    /* 5. Answer */
+    if (ok == 1U)
+    {
+        send_ack(NULL, 0U);
+    }
+    else
+    {
+        send_nack(ERR_FLASH_ERROR);
+    }
+}
 
 /* ---------------- Public functions ---------------- */
 
@@ -263,6 +328,10 @@ void protocol_handle_message(void)
 
         case CMD_FLASH_ERASE:
             handle_flash_erase(length);
+            break;
+
+        case CMD_MEM_WRITE:
+            handle_mem_write(length);
             break;
 
         default:

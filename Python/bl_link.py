@@ -16,6 +16,7 @@ CMD_GET_HELP = 0x52
 CMD_GET_CID  = 0x53
 CMD_GET_RDP_STATUS = 0x54
 CMD_FLASH_ERASE = 0x56
+CMD_MEM_WRITE = 0x57
 
 # Names, to print codes in plain words
 COMMAND_NAMES = {

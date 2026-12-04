@@ -35,6 +35,7 @@
 #define CMD_GET_CID         0x53U
 #define CMD_GET_RDP_STATUS  0x54U
 #define CMD_FLASH_ERASE     0x56U
+#define CMD_MEM_WRITE       0x57U
 
 /* ---------------- Protocol: reply status ---------------- */
 #define ACK                 0xA5U         /* "OK, done"                    */
@@ -50,6 +51,7 @@
 /* ---------------- Protocol: sizes ---------------- */
 #define CRC_SIZE            4U            /* a CRC-32 is 4 bytes           */
 #define MIN_REQUEST_LEN     5U            /* smallest LEN: 1 cmd + 4 CRC   */
+#define MAX_WRITE_DATA      128U          /* max data bytes per MEM_WRITE  */
 
 /* ---------------- System clock and timing ---------------- */
 #define SYSCLK_HZ           16000000U     /* HSI 16 MHz: CPU clock at reset   */

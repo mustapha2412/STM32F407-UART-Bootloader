@@ -15,17 +15,7 @@
 
 int main(void)
 {
-    /* TEMPORARY TEST of flash_program_word(), in sector 4 (empty) */
-    volatile uint8_t r1, r2, r3, r4, r5;
 
-    flash_unlock();
-    flash_erase_sector(4U);                            /* start clean        */
-    r1 = flash_program_word(0x08010000U, 0x12345678U); /* normal write  -> 1 */
-    r2 = flash_program_word(0x08010004U, 0xCAFEBABEU); /* next word     -> 1 */
-    r3 = flash_program_word(0x08010002U, 0x11111111U); /* not aligned   -> 0 */
-    r4 = flash_program_word(0x08000000U, 0x11111111U); /* bootloader!   -> 0 */
-    r5 = flash_program_word(0x08010000U, 0xFFFF0000U); /* not erased    -> 0 */
-    flash_lock();
 
     /* 1. Set up the LEDs and the blue button */
     board_init();
