@@ -37,6 +37,8 @@
 #define CMD_FLASH_ERASE     0x56U
 #define CMD_MEM_WRITE       0x57U
 #define CMD_VERIFY_APP      0x58U
+#define CMD_JUMP_APP        0x55U
+
 
 /* ---------------- Protocol: reply status ---------------- */
 #define ACK                 0xA5U         /* "OK, done"                    */
@@ -48,6 +50,7 @@
 #define ERR_BAD_LENGTH      0x03U
 #define ERR_ADDR_NOT_ALLOWED 0x04U
 #define ERR_FLASH_ERROR     0x05U
+#define ERR_NO_VALID_APP    0x06U
 
 /* ---------------- Protocol: sizes ---------------- */
 #define CRC_SIZE            4U            /* a CRC-32 is 4 bytes           */

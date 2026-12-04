@@ -38,3 +38,9 @@ void board_led_on(uint8_t led)
     /* Set the ODR bit of that pin -> LED on */
     GPIOD->ODR |= (1U << led);
 }
+/* board.c */
+/* BSRR: bits 0-15 set a pin to 1, bits 16-31 reset it to 0 */
+void board_led_off(uint8_t led)
+{
+    GPIOD->BSRR = (1U << (led + 16U));
+}

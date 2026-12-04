@@ -11,6 +11,9 @@
 #include "protocol.h"      /* our own menu                                 */
 #include "chip.h"          /* chip_get_idcode()                            */
 #include "flash.h"         /* flash_unlock(), flash_erase_sector()...      */
+#include "app.h"
+#include "systick.h"
+#include "board.h"
 /* ---------------- Private buffers ---------------- */
 
 /* One request: 1 LEN byte + up to 255 bytes */
@@ -29,7 +32,8 @@ static const uint8_t supported_commands[] =
     CMD_GET_RDP_STATUS,
     CMD_FLASH_ERASE,
     CMD_MEM_WRITE,
-	CMD_VERIFY_APP
+	CMD_VERIFY_APP,
+	CMD_JUMP_APP
 };
 
 /* ---------------- Private helpers ---------------- */
@@ -296,7 +300,35 @@ static void handle_verify_app(uint8_t length)
     write_le32(reply, crc);          /* CRC -> 4 bytes, little-endian */
     send_reply(ACK, reply, 4U);
 }
+/* JUMP_APP: start the application, if it is valid.
+   Request: no data.  Reply: ACK (then the bootloader is gone) or NACK. */
+static void handle_jump_app(uint8_t length)
+{
+    if (length != 5U)
+    {
+        send_nack(ERR_BAD_LENGTH);
+        return;
+    }
 
+    /* Never jump into empty or broken flash */
+    if (app_is_valid() == 0U)
+    {
+        send_nack(ERR_NO_VALID_APP);
+        return;
+    }
+
+    send_reply(ACK, NULL, 0U);   /* tell the PC: jump accepted   */
+    uart2_wait_tx_done();        /* let the ACK fully leave      */
+
+    /* Give the chip back to the app as if just after reset */
+    systick_stop();
+    uart2_deinit();
+    board_led_off(LED_ORANGE);
+    board_led_off(LED_RED);
+    board_led_off(LED_BLUE);
+
+    jump_to_app();               /* never returns */
+}
 /* ---------------- Public functions ---------------- */
 
 uint8_t protocol_read_message(void)
@@ -370,6 +402,10 @@ void protocol_handle_message(void)
 
         case CMD_VERIFY_APP:
             handle_verify_app(length);
+            break;
+
+        case CMD_JUMP_APP:
+            handle_jump_app(length);
             break;
 
         default:

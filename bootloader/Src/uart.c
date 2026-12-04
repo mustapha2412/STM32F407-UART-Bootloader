@@ -87,3 +87,21 @@ uint8_t uart2_receive_byte_timeout(uint8_t *data, uint32_t timeout_ms)
         }
     }
 }
+/* uart.c */
+
+/* Wait until the last byte has completely left the TX pin.
+   TC (SR bit 6) = 1 when the shift register is empty. */
+void uart2_wait_tx_done(void)
+{
+    while ((USART2->SR & (1U << 6)) == 0U)
+    {
+    }
+}
+
+/* Put USART2 back in its reset state, so the app finds it untouched. */
+void uart2_deinit(void)
+{
+    RCC->APB1RSTR |=  (1U << 17);   /* USART2RST = 1: reset all its registers */
+    RCC->APB1RSTR &= ~(1U << 17);   /* USART2RST = 0: release the reset       */
+    RCC->APB1ENR  &= ~(1U << 17);   /* USART2EN  = 0: stop its clock          */
+}

@@ -18,6 +18,8 @@ CMD_GET_RDP_STATUS = 0x54
 CMD_FLASH_ERASE = 0x56
 CMD_MEM_WRITE = 0x57
 CMD_VERIFY_APP = 0x58
+CMD_JUMP_APP = 0x55
+
 
 # Names, to print codes in plain words
 COMMAND_NAMES = {
@@ -38,6 +40,7 @@ ERROR_NAMES = {
     0x04: "ADDR_NOT_ALLOWED",
     0x05: "FLASH_ERROR",
     0x06: "NO_VALID_APP",
+    0x06: "NO_VALID_APP", 
 }
 
 

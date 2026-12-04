@@ -29,4 +29,7 @@ uint8_t board_button_pressed(void);
 /* Turn one LED on. 'led' = LED_ORANGE, LED_RED or LED_BLUE. */
 void board_led_on(uint8_t led);
 
+/* board.h */
+void board_led_off(uint8_t led);
+
 #endif /* BOARD_H */

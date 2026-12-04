@@ -26,4 +26,8 @@ uint8_t uart2_receive_byte(void);
 
 uint8_t uart2_receive_byte_timeout(uint8_t *data, uint32_t timeout_ms);
 
+/* uart.h */
+void uart2_wait_tx_done(void);
+void uart2_deinit(void);
+
 #endif /* UART_H */
