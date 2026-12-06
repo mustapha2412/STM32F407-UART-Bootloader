@@ -1,59 +1,53 @@
-// main.cpp - ESP32 bootloader host
-// Keys in the Serial Monitor:  'v' = GET_VER   'l' = list files
+// main.cpp - ESP32 bootloader host: startup + keyboard menu (Serial Monitor)
 
 #include <Arduino.h>
 #include "crc32.h"
 #include "bl_link.h"
 #include "storage.h"
+#include "bl_commands.h"
 
-// ---------------- Commands ----------------
-void get_ver(void)
+static void print_menu(void)
 {
-    uint8_t reply[256];
-    uint8_t reply_len = 0;
-
-    int status = bl_send_command(CMD_GET_VER, NULL, 0, reply, &reply_len);
-
-    if (status == ACK)
-        Serial.printf("Bootloader version %d.%d (0x%02X)\n",
-                      reply[0] >> 4, reply[0] & 0x0F, reply[0]);
-    else if (status == NACK)
-        Serial.printf("NACK 0x%02X\n", reply[0]);
-    else if (status == LINK_TIMEOUT)
-        Serial.println("TIMEOUT: no answer (wiring? bootloader mode?)");
-    else
-        Serial.println("BAD CRC: reply damaged");
+    Serial.println();
+    Serial.println("======= ESP32 bootloader host =======");
+    Serial.println(" 1 GET_VER         3 GET_CID");
+    Serial.println(" 2 GET_HELP        4 GET_RDP_STATUS");
+    Serial.println(" g install GREEN   r install RED");
+    Serial.println(" j JUMP_APP        l list files");
+    Serial.println(" m this menu");
+    Serial.println("=====================================");
 }
-
-// ---------------- Arduino ----------------
 void setup()
 {
     Serial.begin(115200);                       // USB -> PC
     bl_link_init();                             // UART2 -> STM32
 
     delay(500);
-    Serial.println("\nESP32 bootloader host");
-
     const uint8_t test[] = "123456789";
-    Serial.printf("CRC self-test: %08X (expected CBF43926)\n",
+    Serial.printf("\nCRC self-test: %08X (expected CBF43926)\n",
                   crc32_compute(test, 9));
 
-    if (storage_init())
-        Serial.println("LittleFS mounted");
-    else
-        Serial.println("LittleFS mount FAILED");
-
-    Serial.println("Keys: 'v' = GET_VER, 'l' = list files");
+    Serial.println(storage_init() ? "LittleFS mounted" : "LittleFS mount FAILED");
+    print_menu();
 }
 
 void loop()
 {
-    if (Serial.available())
+    if (!Serial.available())
+        return;
+
+    char c = Serial.read();                     // a key typed in the monitor
+    switch (c)
     {
-        char c = Serial.read();
-        if (c == 'v')
-            get_ver();
-        else if (c == 'l')
-            storage_list();
+        case '1': bl_cmd_get_ver();                 break;
+        case '2': bl_cmd_get_help();                break;
+        case '3': bl_cmd_get_cid();                 break;
+        case '4': bl_cmd_get_rdp();                 break;
+        case 'g': bl_cmd_install("/app_green.bin"); break;
+        case 'r': bl_cmd_install("/app_red.bin");   break;
+        case 'j': bl_cmd_jump();                    break;
+        case 'l': storage_list();                   break;
+        case 'm': print_menu();                     break;
+        default:  break;
     }
 }

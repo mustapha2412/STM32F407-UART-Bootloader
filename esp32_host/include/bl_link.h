@@ -48,5 +48,6 @@ int bl_send_command(uint8_t cmd, const uint8_t *data, uint8_t data_len,
 // Little-endian helpers (lowest address = least significant byte)
 void     put_le32(uint8_t *dst, uint32_t value);
 uint32_t get_le32(const uint8_t *src);
-
+// Show or hide the TX/RX hex lines (hidden during an install: too long)
+void bl_link_set_verbose(bool on);
 #endif

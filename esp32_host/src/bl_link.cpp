@@ -9,7 +9,7 @@
 #define STM32_TX_PIN          17      // ESP32 sends here     -> STM32 PA3 (RX)
 #define STM32_BAUD            115200
 #define DEFAULT_TIMEOUT_MS    2000    // max wait between two reply bytes
-
+static bool verbose = true;     // print TX/RX frames in hex?
 // Print bytes in hex: "TX: 05 51 D8 87 C2 20" (private: only used here)
 static void print_hex(const char *label, const uint8_t *buf, size_t len)
 {
@@ -61,7 +61,8 @@ int bl_send_command(uint8_t cmd, const uint8_t *data, uint8_t data_len,
     while (Serial2.available())
         Serial2.read();
     Serial2.write(frame, 1 + len);
-    print_hex("TX", frame, 1 + len);
+    if (verbose)                                // hidden during an install
+        print_hex("TX", frame, 1 + len);
 
     // 3. Read [STATUS][LEN]
     uint8_t rx[260];
@@ -75,7 +76,8 @@ int bl_send_command(uint8_t cmd, const uint8_t *data, uint8_t data_len,
     // 4. Read the rest: DATA + CRC
     if (Serial2.readBytes(&rx[2], rlen) != rlen)
         return LINK_TIMEOUT;
-    print_hex("RX", rx, 2 + rlen);
+    if (verbose)                                // hidden during an install
+        print_hex("RX", rx, 2 + rlen);
 
     // 5. Check the reply CRC (computed over STATUS + LEN + DATA)
     uint8_t dlen = rlen - 4;
@@ -85,4 +87,8 @@ int bl_send_command(uint8_t cmd, const uint8_t *data, uint8_t data_len,
     memcpy(reply, &rx[2], dlen);
     *reply_len = dlen;
     return rx[0];                               // ACK or NACK
+}
+void bl_link_set_verbose(bool on)
+{
+    verbose = on;
 }
