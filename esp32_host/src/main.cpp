@@ -5,6 +5,8 @@
 #include "bl_link.h"
 #include "storage.h"
 #include "bl_commands.h"
+#include "net.h"
+#include "web.h"
 
 static void print_menu(void)
 {
@@ -28,15 +30,19 @@ void setup()
                   crc32_compute(test, 9));
 
     Serial.println(storage_init() ? "LittleFS mounted" : "LittleFS mount FAILED");
+        if (net_init())                             // WiFi OK?
+        web_init();                             //   -> start the web server                                 // WiFi (optional: menu works without it)
     print_menu();
 }
 
 void loop()
 {
-    if (!Serial.available())
+    web_handle();                               // answer the browser
+
+    if (!Serial.available())                    // then the keyboard menu
         return;
 
-    char c = Serial.read();                     // a key typed in the monitor
+    char c = Serial.read();
     switch (c)
     {
         case '1': bl_cmd_get_ver();                 break;
