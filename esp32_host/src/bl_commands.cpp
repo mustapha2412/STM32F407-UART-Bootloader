@@ -8,6 +8,9 @@
 
 // ---------------- Application zone on the STM32 ----------------
 #define APP_START           0x08008000UL   // first byte of sector 2
+#define RAM_START           0x20000000UL
+#define RAM_END             0x20020000UL   // 128 KB of RAM
+#define FLASH_END           0x08100000UL   // end of the 1 MB flash
 #define FIRST_APP_SECTOR    2
 #define WRITE_CHUNK         128            // max data per MEM_WRITE
 
@@ -255,7 +258,28 @@ static void install_steps(const char *path, uint8_t count)
     term_println("[4/4] JUMP");
     bl_cmd_jump();
 }
+bool bl_image_check(const char *path)
+{
+    uint8_t header[8];
+    if (!storage_read_header(path, header, 8))
+    {
+        term_println("  Image check: file too small");
+        return false;
+    }
 
+    uint32_t msp   = get_le32(&header[0]);      // vector table entry 0
+    uint32_t reset = get_le32(&header[4]);      // vector table entry 1
+
+    bool msp_ok   = (msp >= RAM_START) && (msp <= RAM_END);
+    bool reset_ok = (reset >= APP_START) && (reset < FLASH_END);
+
+    term_printf("  Image check: MSP 0x%08X %s, Reset_Handler 0x%08X %s\n",
+                msp, msp_ok ? "OK" : "BAD", reset, reset_ok ? "OK" : "BAD");
+    if (!reset_ok)
+        term_println("  -> not built for 0x08008000? Check the linker ORIGIN.");
+
+    return msp_ok && reset_ok;
+}
 void bl_cmd_install(const char *path)
 {
     size_t padded;
@@ -272,7 +296,11 @@ void bl_cmd_install(const char *path)
         term_println("App bigger than 992 KB");
         return;
     }
-
+    if (!bl_image_check(path))
+    {
+        term_println("Install refused: the app on the STM32 was NOT erased");
+        return;
+    }
     term_printf("\nINSTALL %s (%u bytes)\n", path, padded);
     unsigned long t0 = millis();
 

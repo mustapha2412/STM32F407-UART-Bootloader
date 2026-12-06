@@ -33,7 +33,8 @@ static void run_command(char c)
         case 'r': bl_cmd_install("/app_red.bin");   break;
         case 'j': bl_cmd_jump();                    break;
         case 'l': storage_list();                   break;
-        case 'm': print_menu();                     break;
+        case 'm': print_menu();  
+        case 'i': bl_cmd_install(web_command_file().c_str()); break;   // install from the web list                   break;
         default:  break;                            // ignore Enter, spaces...
     }
 }

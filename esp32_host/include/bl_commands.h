@@ -17,5 +17,7 @@ bool bl_cmd_verify_file(const char *path);      // 0x58, compare with the file
 
 // ERASE -> WRITE -> VERIFY -> JUMP (stops at the first failure)
 void bl_cmd_install(const char *path);
-
+// Check the vector table of a file (same rules as app_is_valid() on the STM32):
+// MSP in RAM, Reset_Handler in the app zone. Prints the result.
+bool bl_image_check(const char *path);
 #endif
