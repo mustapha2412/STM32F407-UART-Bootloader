@@ -5,6 +5,7 @@
 #include "bl_link.h"
 #include "storage.h"
 #include "term.h"
+#include "target.h"
 
 // ---------------- Application zone on the STM32 ----------------
 #define APP_START           0x08008000UL   // first byte of sector 2
@@ -238,10 +239,36 @@ bool bl_cmd_jump(void)
     term_println("  ACK -> the app is running. The bootloader no longer answers.");
     return true;
 }
+bool bl_cmd_enter_bootloader(void)
+{
+    term_println("  Reset STM32 with PA0 held high -> bootloader");
+    target_reset(true);
 
+    // Proof: the bootloader must answer GET_VER
+    uint8_t reply[256];
+    uint8_t len = 0;
+    int status = bl_send_command(CMD_GET_VER, NULL, 0, reply, &len);
+
+    if (status != ACK)
+    {
+        print_failure(status, reply);
+        term_println("  -> check the NRST (GPIO25) and PA0 (GPIO26) wires");
+        return false;
+    }
+    term_printf("  Bootloader v%d.%d is listening\n", reply[0] >> 4, reply[0] & 0x0F);
+    return true;
+}
+
+void bl_cmd_reset_app(void)
+{
+    term_println("  Reset STM32 (PA0 low) -> the app starts");
+    target_reset(false);
+}
 // The 4 steps; returns at the first failure
 static void install_steps(const char *path, uint8_t count)
 {
+    term_println("[0/4] ENTER BOOTLOADER");
+    if (!bl_cmd_enter_bootloader()) return;
     term_println("[1/4] ERASE");
     if (!bl_cmd_erase(FIRST_APP_SECTOR, count)) return;
 

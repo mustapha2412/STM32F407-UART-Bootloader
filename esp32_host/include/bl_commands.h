@@ -14,7 +14,11 @@ bool bl_cmd_jump(void);                         // 0x55
 bool bl_cmd_erase(uint8_t first, uint8_t count);// 0x56
 bool bl_cmd_write_file(const char *path);       // 0x57, chunk by chunk
 bool bl_cmd_verify_file(const char *path);      // 0x58, compare with the file
+// Reset the STM32 into its bootloader and check that it answers (GET_VER)
+bool bl_cmd_enter_bootloader(void);
 
+// Normal reset: the bootloader starts the installed app
+void bl_cmd_reset_app(void);
 // ERASE -> WRITE -> VERIFY -> JUMP (stops at the first failure)
 void bl_cmd_install(const char *path);
 // Check the vector table of a file (same rules as app_is_valid() on the STM32):

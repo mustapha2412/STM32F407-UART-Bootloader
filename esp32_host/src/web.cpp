@@ -29,6 +29,7 @@ static const char PAGE[] = R"rawliteral(
              padding:.5em .9em; margin:.15em; cursor:pointer; font-size:.9em; }
     button:hover { background:#444; }
     .green { border-color:#4caf50; } .red { border-color:#f44336; }
+    .blue  { border-color:#4fc3f7; }
     table  { border-collapse:collapse; }
     td, th { padding:.35em .8em; border-bottom:1px solid #333; text-align:left; }
     th     { color:#888; font-weight:normal; }
@@ -40,12 +41,16 @@ static const char PAGE[] = R"rawliteral(
 <body>
   <h1>STM32 Bootloader Host</h1>
 
-  <h2>Bootloader</h2>
+  <h2>STM32 control</h2>
+  <button class="blue" onclick="cmd('b')">Enter bootloader</button>
+  <button class="blue" onclick="cmd('x')">Reset STM32</button>
+  <button onclick="cmd('j')">Jump to app</button>
+
+  <h2>Bootloader information</h2>
   <button onclick="cmd('1')">Version</button>
   <button onclick="cmd('2')">Help</button>
   <button onclick="cmd('3')">Chip ID</button>
   <button onclick="cmd('4')">RDP status</button>
-  <button onclick="cmd('j')">Jump to app</button>
 
   <h2>Apps stored on the ESP32 <button onclick="loadFiles()">Refresh</button></h2>
   <table>

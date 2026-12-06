@@ -7,6 +7,7 @@
 #include "bl_commands.h"
 #include "net.h"
 #include "web.h"
+#include "target.h"
 
 static void print_menu(void)
 {
@@ -16,6 +17,7 @@ static void print_menu(void)
     Serial.println(" 2 GET_HELP        4 GET_RDP_STATUS");
     Serial.println(" g install GREEN   r install RED");
     Serial.println(" j JUMP_APP        l list files");
+    Serial.println(" b enter bootloader   x reset -> app");
     Serial.println(" m this menu");
     Serial.println("=====================================");
 }
@@ -35,6 +37,8 @@ static void run_command(char c)
         case 'l': storage_list();                   break;
         case 'm': print_menu();  
         case 'i': bl_cmd_install(web_command_file().c_str()); break;   // install from the web list                   break;
+        case 'b': bl_cmd_enter_bootloader();        break;
+        case 'x': bl_cmd_reset_app();               break;
         default:  break;                            // ignore Enter, spaces...
     }
 }
@@ -43,7 +47,7 @@ void setup()
 {
     Serial.begin(115200);                       // USB -> PC
     bl_link_init();                             // UART2 -> STM32
-
+    target_init();                              // NRST + PA0 released
     delay(500);
     const uint8_t test[] = "123456789";
     Serial.printf("\nCRC self-test: %08X (expected CBF43926)\n",
