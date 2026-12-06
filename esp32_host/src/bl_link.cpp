@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include "bl_link.h"
 #include "crc32.h"
+#include "term.h"
 
 // ---------------- Private settings ----------------
 #define STM32_RX_PIN          16      // ESP32 receives here  <- STM32 PA2 (TX)
@@ -13,10 +14,10 @@ static bool verbose = true;     // print TX/RX frames in hex?
 // Print bytes in hex: "TX: 05 51 D8 87 C2 20" (private: only used here)
 static void print_hex(const char *label, const uint8_t *buf, size_t len)
 {
-    Serial.printf("%s:", label);
+    term_printf("%s:", label);
     for (size_t i = 0; i < len; i++)
-        Serial.printf(" %02X", buf[i]);
-    Serial.println();
+        term_printf(" %02X", buf[i]);
+    term_println();
 }
 
 void bl_link_init(void)

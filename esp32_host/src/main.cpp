@@ -1,4 +1,4 @@
-// main.cpp - ESP32 bootloader host: startup + keyboard menu (Serial Monitor)
+// main.cpp - ESP32 bootloader host: startup + commands from keyboard or web page
 
 #include <Arduino.h>
 #include "crc32.h"
@@ -19,30 +19,10 @@ static void print_menu(void)
     Serial.println(" m this menu");
     Serial.println("=====================================");
 }
-void setup()
+
+// One command, whether it came from the keyboard or from the web page
+static void run_command(char c)
 {
-    Serial.begin(115200);                       // USB -> PC
-    bl_link_init();                             // UART2 -> STM32
-
-    delay(500);
-    const uint8_t test[] = "123456789";
-    Serial.printf("\nCRC self-test: %08X (expected CBF43926)\n",
-                  crc32_compute(test, 9));
-
-    Serial.println(storage_init() ? "LittleFS mounted" : "LittleFS mount FAILED");
-        if (net_init())                             // WiFi OK?
-        web_init();                             //   -> start the web server                                 // WiFi (optional: menu works without it)
-    print_menu();
-}
-
-void loop()
-{
-    web_handle();                               // answer the browser
-
-    if (!Serial.available())                    // then the keyboard menu
-        return;
-
-    char c = Serial.read();
     switch (c)
     {
         case '1': bl_cmd_get_ver();                 break;
@@ -54,6 +34,36 @@ void loop()
         case 'j': bl_cmd_jump();                    break;
         case 'l': storage_list();                   break;
         case 'm': print_menu();                     break;
-        default:  break;
+        default:  break;                            // ignore Enter, spaces...
     }
+}
+
+void setup()
+{
+    Serial.begin(115200);                       // USB -> PC
+    bl_link_init();                             // UART2 -> STM32
+
+    delay(500);
+    const uint8_t test[] = "123456789";
+    Serial.printf("\nCRC self-test: %08X (expected CBF43926)\n",
+                  crc32_compute(test, 9));
+
+    Serial.println(storage_init() ? "LittleFS mounted" : "LittleFS mount FAILED");
+
+    if (net_init())                             // WiFi OK?
+        web_init();                             //   -> start the web server
+
+    print_menu();
+}
+
+void loop()
+{
+    web_handle();                               // answer the browser
+
+    char c = web_take_command();                // a button clicked?
+    if (c == 0 && Serial.available())           // otherwise a key typed?
+        c = Serial.read();
+
+    if (c != 0)
+        run_command(c);
 }

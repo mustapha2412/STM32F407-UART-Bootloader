@@ -4,6 +4,7 @@
 #include <LittleFS.h>
 #include "storage.h"
 #include "crc32.h"
+#include "term.h"
 
 #define CHUNK_SIZE  128     // bytes read at a time (RAM-friendly)
 
@@ -46,13 +47,13 @@ uint32_t storage_file_crc(const char *path, size_t *padded_size)
 
 void storage_list(void)
 {
-    Serial.printf("LittleFS: %u / %u bytes used\n",
+    term_printf("LittleFS: %u / %u bytes used\n",
                   LittleFS.usedBytes(), LittleFS.totalBytes());
 
     File root = LittleFS.open("/");
     File f    = root.openNextFile();
     if (!f)
-        Serial.println("  (no files)");
+        term_println("  (no files)");
 
     while (f)
     {
@@ -62,7 +63,7 @@ void storage_list(void)
 
         size_t padded;
         uint32_t crc = storage_file_crc(path.c_str(), &padded);
-        Serial.printf("  %-16s %7u bytes   CRC %08X\n", path.c_str(), size, crc);
+        term_printf("  %-16s %7u bytes   CRC %08X\n", path.c_str(), size, crc);
 
         f = root.openNextFile();
     }

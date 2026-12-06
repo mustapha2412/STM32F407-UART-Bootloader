@@ -4,6 +4,7 @@
 #include "bl_commands.h"
 #include "bl_link.h"
 #include "storage.h"
+#include "term.h"
 
 // ---------------- Application zone on the STM32 ----------------
 #define APP_START           0x08008000UL   // first byte of sector 2
@@ -54,11 +55,11 @@ static const char *error_name(uint8_t code)
 static void print_failure(int status, const uint8_t *reply)
 {
     if (status == NACK)
-        Serial.printf("  NACK 0x%02X (%s)\n", reply[0], error_name(reply[0]));
+        term_printf("  NACK 0x%02X (%s)\n", reply[0], error_name(reply[0]));
     else if (status == LINK_TIMEOUT)
-        Serial.println("  TIMEOUT: no answer (wiring? bootloader mode?)");
+        term_println("  TIMEOUT: no answer (wiring? bootloader mode?)");
     else
-        Serial.println("  BAD CRC: reply damaged on the wire");
+        term_println("  BAD CRC: reply damaged on the wire");
 }
 
 // ---------------- Commands ----------------
@@ -71,7 +72,7 @@ void bl_cmd_get_ver(void)
 
     if (status != ACK) { print_failure(status, reply); return; }
 
-    Serial.printf("  Bootloader version %d.%d (0x%02X)\n",
+    term_printf("  Bootloader version %d.%d (0x%02X)\n",
                   reply[0] >> 4, reply[0] & 0x0F, reply[0]);
 }
 
@@ -83,9 +84,9 @@ void bl_cmd_get_help(void)
 
     if (status != ACK) { print_failure(status, reply); return; }
 
-    Serial.printf("  %u supported commands:\n", len);
+    term_printf("  %u supported commands:\n", len);
     for (uint8_t i = 0; i < len; i++)
-        Serial.printf("    0x%02X  %s\n", reply[i], command_name(reply[i]));
+        term_printf("    0x%02X  %s\n", reply[i], command_name(reply[i]));
 }
 
 void bl_cmd_get_cid(void)
@@ -99,7 +100,7 @@ void bl_cmd_get_cid(void)
     uint32_t idcode = get_le32(reply);
     uint16_t dev_id = idcode & 0xFFF;           // bits 11:0  = device ID
     uint16_t rev_id = idcode >> 16;             // bits 31:16 = revision
-    Serial.printf("  IDCODE 0x%08X -> DEV_ID 0x%03X (%s), REV_ID 0x%04X\n",
+    term_printf("  IDCODE 0x%08X -> DEV_ID 0x%03X (%s), REV_ID 0x%04X\n",
                   idcode, dev_id,
                   (dev_id == 0x413) ? "STM32F405/407" : "unknown", rev_id);
 }
@@ -116,7 +117,7 @@ void bl_cmd_get_rdp(void)
     if (reply[0] == 0xAA)      level = "level 0 (no protection)";
     else if (reply[0] == 0xCC) level = "level 2 (chip locked FOREVER)";
     else                       level = "level 1 (read protected)";
-    Serial.printf("  RDP 0x%02X -> %s\n", reply[0], level);
+    term_printf("  RDP 0x%02X -> %s\n", reply[0], level);
 }
 // ---------------- Install commands ----------------
 
@@ -139,7 +140,7 @@ bool bl_cmd_erase(uint8_t first, uint8_t count)
     uint8_t reply[256];
     uint8_t len = 0;
 
-    Serial.printf("  Erasing sectors %u to %u ... ", first, first + count - 1);
+    term_printf("  Erasing sectors %u to %u ... ", first, first + count - 1);
     unsigned long t0 = millis();
 
     bl_link_set_timeout(ERASE_TIMEOUT_MS);
@@ -148,7 +149,7 @@ bool bl_cmd_erase(uint8_t first, uint8_t count)
 
     if (status != ACK) { print_failure(status, reply); return false; }
 
-    Serial.printf("OK (%lu ms)\n", millis() - t0);
+    term_printf("OK (%lu ms)\n", millis() - t0);
     return true;
 }
 
@@ -156,7 +157,7 @@ bool bl_cmd_write_file(const char *path)
 {
     if (!storage_open(path))
     {
-        Serial.printf("  File %s not found\n", path);
+        term_printf("  File %s not found\n", path);
         return false;
     }
 
@@ -181,17 +182,17 @@ bool bl_cmd_write_file(const char *path)
         int status = bl_send_command(CMD_MEM_WRITE, payload, 4 + got, reply, &len);
         if (status != ACK)
         {
-            Serial.printf("\n  Chunk %u at 0x%08X failed\n", n + 1, address);
+            term_printf("\n  Chunk %u at 0x%08X failed\n", n + 1, address);
             print_failure(status, reply);
             storage_close();
             return false;
         }
 
-        Serial.printf("\r  Writing %u/%u chunks", n + 1, chunks);   // same line
+        term_printf("\r  Writing %u/%u chunks", n + 1, chunks);   // same line
     }
 
     storage_close();
-    Serial.printf("\n  %u bytes written in %lu ms\n", size, millis() - t0);
+    term_printf("\n  %u bytes written in %lu ms\n", size, millis() - t0);
     return true;
 }
 
@@ -201,7 +202,7 @@ bool bl_cmd_verify_file(const char *path)
     uint32_t expected = storage_file_crc(path, &padded);   // CRC of the file
     if (padded == 0)
     {
-        Serial.printf("  File %s not found\n", path);
+        term_printf("  File %s not found\n", path);
         return false;
     }
 
@@ -218,7 +219,7 @@ bool bl_cmd_verify_file(const char *path)
 
     uint32_t flash = get_le32(reply);           // CRC computed by the STM32
     bool match = (flash == expected);
-    Serial.printf("  File %08X / Flash %08X -> %s\n",
+    term_printf("  File %08X / Flash %08X -> %s\n",
                   expected, flash, match ? "MATCH" : "DIFFERENT");
     return match;
 }
@@ -231,27 +232,27 @@ bool bl_cmd_jump(void)
 
     if (status != ACK) { print_failure(status, reply); return false; }
 
-    Serial.println("  ACK -> the app is running. The bootloader no longer answers.");
+    term_println("  ACK -> the app is running. The bootloader no longer answers.");
     return true;
 }
 
 // The 4 steps; returns at the first failure
 static void install_steps(const char *path, uint8_t count)
 {
-    Serial.println("[1/4] ERASE");
+    term_println("[1/4] ERASE");
     if (!bl_cmd_erase(FIRST_APP_SECTOR, count)) return;
 
-    Serial.println("[2/4] WRITE");
+    term_println("[2/4] WRITE");
     if (!bl_cmd_write_file(path)) return;
 
-    Serial.println("[3/4] VERIFY");
+    term_println("[3/4] VERIFY");
     if (!bl_cmd_verify_file(path))
     {
-        Serial.println("  App is NOT correct -> JUMP refused");
+        term_println("  App is NOT correct -> JUMP refused");
         return;
     }
 
-    Serial.println("[4/4] JUMP");
+    term_println("[4/4] JUMP");
     bl_cmd_jump();
 }
 
@@ -261,23 +262,23 @@ void bl_cmd_install(const char *path)
     storage_file_crc(path, &padded);            // just to get the size
     if (padded == 0)
     {
-        Serial.printf("File %s not found\n", path);
+        term_printf("File %s not found\n", path);
         return;
     }
 
     uint8_t count = sectors_needed(padded);
     if (count == 0)
     {
-        Serial.println("App bigger than 992 KB");
+        term_println("App bigger than 992 KB");
         return;
     }
 
-    Serial.printf("\nINSTALL %s (%u bytes)\n", path, padded);
+    term_printf("\nINSTALL %s (%u bytes)\n", path, padded);
     unsigned long t0 = millis();
 
     bl_link_set_verbose(false);                 // no TX/RX hex during the install
     install_steps(path, count);
     bl_link_set_verbose(true);
 
-    Serial.printf("Total: %lu ms\n", millis() - t0);
+    term_printf("Total: %lu ms\n", millis() - t0);
 }
