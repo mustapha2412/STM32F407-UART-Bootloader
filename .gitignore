@@ -12,3 +12,6 @@ Release/
 # Python cache
 __pycache__/
 *.pyc
+
+# ESP32: WiFi credentials (never commit; see esp32_host/include/secrets_example.h)
+esp32_host/include/secrets.h
